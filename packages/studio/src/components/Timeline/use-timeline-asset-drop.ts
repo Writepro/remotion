@@ -18,6 +18,7 @@ import {SetSelectedModalContext} from '../../state/modals';
 import {handleCanvasCaptureDrop} from '../canvas-capture-drop';
 import {
 	isCompositionDragEvent,
+	isElementDragEvent,
 	isFileDragEvent,
 	isSupportedDropEvent,
 } from '../drop-handler-data';
@@ -48,6 +49,19 @@ const isEventTargetInsideElement = (event: DragEvent, element: HTMLElement) => {
 	return event.target instanceof Node && element.contains(event.target);
 };
 
+export const canDropEventIntoTimelineTrack = (event: DragEvent): boolean => {
+	if (isCompositionDragEvent(event) || isElementDragEvent(event)) {
+		return false;
+	}
+
+	const {dataTransfer} = event;
+	if (!dataTransfer || typeof dataTransfer.getData !== 'function') {
+		return true;
+	}
+
+	return getElementDragData(dataTransfer) === null;
+};
+
 export const useTimelineAssetDrop = () => {
 	const timelineRefs = useTimelineRefs();
 	const {
@@ -76,7 +90,7 @@ export const useTimelineAssetDrop = () => {
 	);
 	const getAssetTrackDrop = useCallback(
 		(event: DragEvent) => {
-			if (isCompositionDragEvent(event)) {
+			if (!canDropEventIntoTimelineTrack(event)) {
 				return null;
 			}
 
